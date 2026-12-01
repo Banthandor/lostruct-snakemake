@@ -4,6 +4,8 @@ Standalone hard-called diploid VCF/BCF workflow. No genotype likelihood analysis
 ## Setup
 R is provided by the HPC module, not Conda. Create the Python/bcftools environment:
 
+    git clone https://github.com/Banthandor/lostruct-snakemake.git
+    cd lostruct-snakemake
     mamba env create -f environment.yaml
     conda activate lostruct
     module load cluster/mindwell/batch_graniterapids
