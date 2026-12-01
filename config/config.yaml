@@ -1,0 +1,9 @@
+vcf: /path/to/input.bcf
+chromosomes: [chr1, chr2]
+outdir: "$VSC_SCRATCH/lostruct/results/run1"
+window_snps: 1000
+local_pcs: 2
+mds_dimensions: 10
+min_maf: 0.05
+max_missing: 0.2
+max_windows: 10000

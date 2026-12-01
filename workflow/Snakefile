@@ -1,0 +1,41 @@
+configfile: 'config/config.yaml'
+import os
+import re
+
+O = os.path.expanduser(os.path.expandvars(config['outdir'])).rstrip('/')
+if not O or re.search(r'\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[^}]+\})', O):
+    raise ValueError('Invalid outdir or undefined environment variable: ' + config['outdir'])
+C = config['chromosomes']
+assert C and len(C)==len(set(C))
+assert all('/' not in c for c in C)
+rule all:
+    input: O+'/mds/windows.tsv', O+'/mds/genome.pdf', O+'/mds/scatter.pdf', O+'/mds/session.txt'
+rule index_input:
+    input: config['vcf']
+    output: O+'/input.bcf', O+'/input.bcf.csi'
+    threads: 2
+    resources: mem_mb=4000, runtime=120
+    shell: 'bcftools view --threads {threads} -Ob -o {output[0]:q} {input:q} && bcftools index -f {output[0]:q}'
+rule filter_chromosome:
+    input: bcf=rules.index_input.output[0], idx=rules.index_input.output[1]
+    output: bcf=O+'/filtered/{chrom}.bcf', idx=O+'/filtered/{chrom}.bcf.csi'
+    params: maf=config['min_maf'], missing=config['max_missing']
+    threads: 2
+    resources: mem_mb=4000, runtime=120
+    shell: "bcftools view -r {wildcards.chrom:q} -m2 -M2 -v snps {input.bcf:q} -Ou | bcftools +fill-tags -Ou -- -t MAF,F_MISSING | bcftools view -i 'MAF>={params.maf} && F_MISSING<={params.missing} && MAF>0' -Ob -o {output.bcf:q} && bcftools index -f {output.bcf:q}"
+rule local_pca:
+    input: bcf=rules.filter_chromosome.output.bcf, idx=rules.filter_chromosome.output.idx
+    output: O+'/local/{chrom}.rds'
+    params: size=config['window_snps'], k=config['local_pcs']
+    threads: 1
+    resources: mem_mb=16000, runtime=720
+    envmodules: 'R/4.6.1-gfbf-2026.1'
+    script: 'scripts/local.R'
+rule mds:
+    input: expand(O+'/local/{chrom}.rds',chrom=C)
+    output: windows=O+'/mds/windows.tsv', genome=O+'/mds/genome.pdf', scatter=O+'/mds/scatter.pdf', session=O+'/mds/session.txt'
+    params: k=config['local_pcs'], dims=config['mds_dimensions'], cap=config['max_windows']
+    threads: 1
+    resources: mem_mb=64000, runtime=720
+    envmodules: 'R/4.6.1-gfbf-2026.1'
+    script: 'scripts/mds.R'

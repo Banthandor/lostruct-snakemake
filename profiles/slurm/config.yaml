@@ -1,0 +1,9 @@
+executor: slurm
+jobs: 10
+latency-wait: 90
+rerun-incomplete: true
+printshellcmds: true
+default-resources:
+  slurm_account: YOUR_ACCOUNT
+  slurm_partition: batch_graniterapids
+  slurm_cluster: mindwell
