@@ -8,10 +8,9 @@ R is provided by the HPC module, not Conda. Create the Python/bcftools environme
     cd lostruct-snakemake
     mamba env create -f environment.yaml
     conda activate lostruct
-    module load cluster/mindwell/batch_graniterapids
     module load R/4.6.1-gfbf-2026.1
     export R_LIBS_USER="$VSC_DATA/R_libs/4.6.1"
-    Rscript --vanilla -e 'library(lostruct); packageVersion("lostruct")'
+    Rscript --vanilla -e 'install.packages("devtools");library(devtools);install.packages("data.table");devtools::install_github("petrelharp/local_pca/lostruct")'
 
 Assumes lostruct and its R dependencies are installed for the module. If needed, install separately using module R, not Conda R. Set R_LIBS_USER_OVERRIDE before submitting if packages are stored elsewhere. The installed package version is recorded in the MDS session file; its commit is not pinned.
 
